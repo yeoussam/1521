@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>과학실 괴담</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            touch-action: manipulation; /* 태블릿 터치 반응성 향상 */
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col justify-center items-center p-4 md:p-8 select-none">
+
+    <!-- MAIN CONTAINER -->
+    <main class="w-full max-w-3xl bg-slate-800 border-4 border-slate-700 rounded-2xl p-6 md:p-10 shadow-2xl flex flex-col justify-between min-h-[600px] transition-all duration-300">
+        
+        <!-- HEADER (Scene Badge) -->
+        <header class="flex justify-between items-center pb-4 mb-4 border-b border-slate-700">
+            <span id="scene-badge" class="px-4 py-1 bg-indigo-600 text-indigo-100 text-lg md:text-xl font-bold rounded-full">
+                프롤로그
+            </span>
+            <span class="text-slate-400 text-sm md:text-base font-semibold">
+                📱 태블릿 터치 지원
+            </span>
+        </header>
+
+        <!-- CONTENT AREA -->
+        <section class="flex-grow flex flex-col justify-center my-6">
+            <div id="story-text" class="text-xl md:text-3xl leading-relaxed font-medium text-slate-200 whitespace-pre-line">
+                <!-- 스토리 텍스트가 들어가는 곳 -->
+            </div>
+
+            <!-- PUZZLE / QUIZ AREA (Hidden by default) -->
+            <div id="puzzle-container" class="hidden mt-6 p-6 bg-slate-900 rounded-xl border-2 border-indigo-500/50">
+                <p id="puzzle-hint" class="text-lg md:text-2xl text-amber-300 font-bold mb-4">
+                    💡 암호 퀴즈: 주기율표의 첫 번째 원소 기호(H)와 원자 번호(1)를 합친 문자는? (예: H1)
+                </p>
+                <div class="flex gap-3">
+                    <input type="text" id="puzzle-input" placeholder="정답 입력..." class="flex-grow p-4 text-xl md:text-2xl rounded-lg bg-slate-800 text-white border border-slate-600 focus:outline-none focus:border-indigo-500 uppercase">
+                    <button onclick="checkPuzzleAnswer()" class="px-6 py-4 bg-indigo-600 hover:bg-indigo-500 text-white text-xl md:text-2xl font-bold rounded-lg transition active:scale-95">
+                        확인
+                    </button>
+                </div>
+                <p id="puzzle-feedback" class="mt-3 text-lg md:text-xl font-semibold hidden"></p>
+            </div>
+        </section>
+
+        <!-- ACTION / CHOICE BUTTONS -->
+        <footer id="choices-container" class="grid grid-cols-1 gap-4 mt-4">
+            <!-- 선택지 버튼들이 들어가는 곳 -->
+        </footer>
+
+    </main>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // 장면 데이터 정의 (5~7개 장면, 분기 및 엔딩 포함)
+        const storyData = {
+            start: {
+                badge: "시작 화면",
+                text: "👻 과학실 괴담\n\n방과 후, 잊어버린 물건을 찾으러 3층 과학실로 올라온 당신.\n복도는 이미 어두워졌고, 과학실 문 틈 사이로 이상한 푸른 빛이 새어나옵니다...",
+                choices: [
+                    { text: "🚀 시작하기", target: "scene1" }
+                ]
+            },
+            scene1: {
+                badge: "장면 1: 과학실 안",
+                text: "늦은밤ㅣ과학실에갔는데 캐비넷에서 소리가들림",
+                choices: [
+                    { text: "1. 캐비넷을 열어본다", target: "bad_ending" },
+                    { text: "2. 캐비넷을 열어보지 않은다", target: "scene2" }
+                ]
+            },
+            scene2: {
+                badge: "장면 2: 생존",
+                text: "캐비넷을 열지 않고 조심스럽게 지나쳤습니다. 생존했습니다!",
+                choices: [
+                    { text: "🚪 과학실 문을 열어본다", target: "scene_door" }
+                ]
+            },
+            scene_door: {
+                badge: "장면 3: 과학실 문",
+                text: "과학실 문이 열리지 않음",
+                choices: [
+                    { text: "1. 열쇠를 찾는다", target: "bad_ending" },
+                    { text: "2. 문을 부순다", target: "scene_puzzle" }
+                ]
+            },
+            scene_puzzle: {
+                badge: "장면 4: 문제",
+                text: "문제: 1+1\n\n보기:\n1. 1\n2. 2\n3. 3",
+                isQuiz: true,
+                choices: [
+                    { text: "1. 1", isCorrect: false },
+                    { text: "2. 2", isCorrect: true, target: "scene_password" },
+                    { text: "3. 3", isCorrect: false }
+                ]
+            },
+            scene_password: {
+                badge: "장면: 암호",
+                text: "🔐 비밀 암호 장치에 번호를 입력해야 합니다.",
+                isPuzzle: true,
+                puzzleHint: "💡 문제: 행운의 숫자는",
+                correctAnswer: "7",
+                nextTarget: "scene4",
+                choices: []
+            },
+            scene3: {
+                badge: "장면 5: 창문 너머",
+                text: "문틈으로 조심스럽게 들여다보니, 해골 모형이 혼자서 천천히 고개를 돌리고 있었습니다!\n너무 놀란 당신은 뒷걸음질 치다 복도의 쓰레기통을 차 버렸습니다.\n\n'쿵쾅!!'\n\n큰 소리가 나자 과학실 안의 푸른 빛이 순식간에 사라졌습니다.",
+                choices: [
+                    { text: "🏃‍♂️ 놀라서 1층 현관으로 도망친다", target: "bad_ending" },
+                    { text: "🔦 용기를 내어 과학실 안으로 들어간다", target: "scene2" }
+                ]
+            },
+            scene4: {
+                badge: "장면 6: 비밀의 방",
+                text: "'치익-' 자물쇠가 열리며 교탁 밑 비밀 서랍이 열렸습니다!\n그 안에는 과학 선생님이 남긴 메모가 있었습니다.\n\n[축하한다! 야간 과학실 탈출 임무를 완수했구나. 문을 열 수 있는 마스터키는 이 서랍 안에 있단다.]",
+                choices: [
+                    { text: "🔑 열쇠를 챙겨 과학실을 나간다", target: "true_ending" }
+                ]
+            },
+            bad_ending: {
+                badge: "💀 결말 B: 죽음",
+                text: "💀 [죽음]\n\n어둠 속으로 끌려가 비극적인 결말을 맞이했습니다...",
+                choices: [
+                    { text: "처음으로", target: "start" }
+                ]
+            },
+            true_ending: {
+                badge: "🏆 결말 A: 탈출",
+                text: "🎉 [탈출]\n\n무사히 과학실을 탈출하여 집으로 돌아갔습니다! 탈출 성공!",
+                choices: [
+                    { text: "처음으로", target: "start" }
+                ]
+            }
+        };
+
+        // 현재 장면을 화면에 출력하는 함수
+        function renderScene(sceneKey) {
+            const scene = storyData[sceneKey];
+            if (!scene) return;
+
+            document.getElementById('scene-badge').innerText = scene.badge;
+            document.getElementById('story-text').innerText = scene.text;
+
+            const choicesContainer = document.getElementById('choices-container');
+            const puzzleContainer = document.getElementById('puzzle-container');
+            const puzzleFeedback = document.getElementById('puzzle-feedback');
+            const puzzleInput = document.getElementById('puzzle-input');
+
+            // 초기화
+            choicesContainer.innerHTML = '';
+            puzzleContainer.classList.add('hidden');
+            puzzleFeedback.classList.add('hidden');
+            if (puzzleInput) puzzleInput.value = '';
+
+            if (scene.isQuiz) {
+                // 퀴즈 피드백 영역 노출 준비
+                document.getElementById('puzzle-hint').classList.add('hidden');
+                const inputRow = puzzleContainer.querySelector('.flex');
+                if (inputRow) inputRow.classList.add('hidden');
+
+                scene.choices.forEach(choice => {
+                    const btn = document.createElement('button');
+                    btn.className = "w-full py-5 px-6 bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white text-xl md:text-2xl font-bold rounded-xl transition shadow-lg transform active:scale-98 flex items-center justify-center text-center";
+                    btn.innerText = choice.text;
+                    btn.onclick = () => checkQuizAnswer(choice);
+                    choicesContainer.appendChild(btn);
+                });
+            } else if (scene.isPuzzle) {
+                document.getElementById('puzzle-hint').innerText = scene.puzzleHint || "";
+                document.getElementById('puzzle-hint').classList.remove('hidden');
+                const inputRow = puzzleContainer.querySelector('.flex');
+                if (inputRow) inputRow.classList.remove('hidden');
+                puzzleContainer.classList.remove('hidden');
+                window.currentCorrectAnswer = scene.correctAnswer;
+                window.nextSceneTarget = scene.nextTarget || 'scene4';
+            } else {
+                // 선택지 버튼 생성
+                scene.choices.forEach(choice => {
+                    const btn = document.createElement('button');
+                    btn.className = "w-full py-5 px-6 bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white text-xl md:text-2xl font-bold rounded-xl transition shadow-lg transform active:scale-98 flex items-center justify-center text-center";
+                    btn.innerText = choice.text;
+                    btn.onclick = () => renderScene(choice.target);
+                    choicesContainer.appendChild(btn);
+                });
+            }
+        }
+
+        // 객관식 퀴즈 정답 확인 함수
+        function checkQuizAnswer(choice) {
+            const puzzleContainer = document.getElementById('puzzle-container');
+            const feedback = document.getElementById('puzzle-feedback');
+            
+            puzzleContainer.classList.remove('hidden');
+            feedback.classList.remove('hidden');
+
+            if (choice.isCorrect) {
+                feedback.innerText = "생존";
+                feedback.className = "mt-3 text-2xl md:text-3xl font-bold text-emerald-400 text-center";
+
+                setTimeout(() => {
+                    renderScene(choice.target);
+                }, 1000);
+            } else {
+                feedback.innerText = "죽음";
+                feedback.className = "mt-3 text-2xl md:text-3xl font-bold text-rose-400 text-center";
+            }
+        }
+
+        // 퀴즈 정답 검사 함수 (암호 입력)
+        function checkPuzzleAnswer() {
+            const userInput = document.getElementById('puzzle-input').value.trim();
+            const feedback = document.getElementById('puzzle-feedback');
+
+            if (userInput === window.currentCorrectAnswer) {
+                feedback.innerText = "⭕ 정답입니다!";
+                feedback.className = "mt-3 text-lg md:text-xl font-semibold text-emerald-400";
+                feedback.classList.remove('hidden');
+
+                setTimeout(() => {
+                    renderScene(window.nextSceneTarget || 'scene4');
+                }, 1200);
+            } else {
+                feedback.innerText = "❌ 다시 생각해 보세요.";
+                feedback.className = "mt-3 text-lg md:text-xl font-semibold text-rose-400";
+                feedback.classList.remove('hidden');
+            }
+        }
+
+        // 초기화 이벤트
+        window.onload = function() {
+            renderScene('start');
+        };
+    </script>
+</body>
+</html>
